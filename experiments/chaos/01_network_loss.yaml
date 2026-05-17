@@ -1,0 +1,26 @@
+# Experiment — Network Loss
+# Injects packet loss on service-c, simulating an unreliable network link.
+# Observer: service-b (steady 2 rps to service-c) shows increased errors and latency.
+# Key question answered: how does the system behave under partial network failure?
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: exp01-network-loss
+  namespace: cnd-demo
+spec:
+  action: partition
+  mode: all
+  # The source of the chaos
+  selector:
+    labelSelectors:
+      app: "service-b"
+  # The direction of the partition
+  direction: to
+  # The target of the partition
+  target:
+    mode: one
+    selector:
+      labelSelectors:
+        app: "service-c"
+  duration: "120s"
+

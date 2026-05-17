@@ -1,0 +1,23 @@
+# Experiment 2 — CPU Stress (Noisy Neighbour)
+# Saturates service-c's CPU for 60 seconds.
+# Effect: service-c processes /ping requests slower →
+#         service-a and service-b observe rising latency (no errors, just slowness).
+# Proves: resource contention degrades SLOs even when services stay "up".
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: exp02-cpu-stress
+  namespace: cnd-demo
+spec:
+  mode: all
+  selector:
+    namespaces:
+      - cnd-demo
+    labelSelectors:
+      app: service-c
+  stressors:
+    cpu:
+      workers: 4      # 4 stress threads pinned to service-c's cgroup
+      load: 90        # 90 % CPU load per worker
+  duration: "60s"
+

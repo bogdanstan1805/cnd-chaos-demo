@@ -1,0 +1,84 @@
+# ─── ConfigMap ────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: service-a-config
+  namespace: cnd-demo
+  labels:
+    app: service-a
+data:
+  SERVICE_NAME:     "service-a"
+  # Sends burst traffic to both service-b and service-c
+  TRAFFIC_TARGETS:  "http://service-b.cnd-demo.svc.cluster.local:8080,http://service-c.cnd-demo.svc.cluster.local:8080"
+  TRAFFIC_PATTERN:  "burst"
+  BURST_SIZE:       "8"
+  BURST_INTERVAL:   "4"
+  PAYLOAD_SIZE:     "512"
+  LOG_LEVEL:        "info"
+---
+# ─── Deployment ───────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-a
+  namespace: cnd-demo
+  labels:
+    app: service-a
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-a
+  template:
+    metadata:
+      labels:
+        app: service-a
+    spec:
+      containers:
+        - name: service-a
+          image: cnd-demo:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - configMapRef:
+                name: service-a-config
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+---
+# ─── Service ──────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-a
+  namespace: cnd-demo
+  labels:
+    app: service-a
+spec:
+  selector:
+    app: service-a
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+

@@ -1,0 +1,86 @@
+
+# ──────────────────────────────────────────────────────────────────────────────
+#  CND 2026 demo — 3 configurable traffic microservices
+#
+#  Traffic topology:
+#    service-a  ──burst──►  service-b, service-c
+#    service-b  ──steady──► service-c
+#    service-c  ──random──► service-a
+# ──────────────────────────────────────────────────────────────────────────────
+
+networks:
+  cnd-demo:
+    driver: bridge
+
+services:
+
+  service-a:
+    build: .
+    image: cnd-demo:local
+    container_name: service-a
+    networks: [cnd-demo]
+    ports:
+      - "8081:8080"        # accessible at http://localhost:8081
+    environment:
+      SERVICE_NAME:        service-a
+      TRAFFIC_TARGETS:     "http://service-b:8080,http://service-c:8080"
+      TRAFFIC_PATTERN:     burst
+      BURST_SIZE:          "8"
+      BURST_INTERVAL:      "4"
+      PAYLOAD_SIZE:        "512"
+      LOG_LEVEL:           info
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  service-b:
+    image: cnd-demo:local
+    container_name: service-b
+    networks: [cnd-demo]
+    ports:
+      - "8082:8080"        # accessible at http://localhost:8082
+    environment:
+      SERVICE_NAME:        service-b
+      TRAFFIC_TARGETS:     "http://service-c:8080"
+      TRAFFIC_PATTERN:     steady
+      TRAFFIC_RATE:        "2"
+      PAYLOAD_SIZE:        "256"
+      LOG_LEVEL:           info
+    depends_on:
+      service-a:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  service-c:
+    image: cnd-demo:local
+    container_name: service-c
+    networks: [cnd-demo]
+    ports:
+      - "8083:8080"        # accessible at http://localhost:8083
+    environment:
+      SERVICE_NAME:        service-c
+      TRAFFIC_TARGETS:     "http://service-a:8080"
+      TRAFFIC_PATTERN:     random
+      BURST_SIZE:          "5"
+      BURST_INTERVAL:      "3"
+      TRAFFIC_RATE:        "1"
+      PAYLOAD_SIZE:        "128"
+      LOG_LEVEL:           info
+    depends_on:
+      service-b:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+

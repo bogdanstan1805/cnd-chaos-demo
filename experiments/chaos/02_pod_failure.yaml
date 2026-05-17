@@ -1,0 +1,18 @@
+# Experiment 2 — Pod Failure
+# Makes service-b's container repeatedly crash for 60 seconds.
+# Kubernetes restarts the container each time → shows self-healing.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: exp02-pod-failure
+  namespace: cnd-demo
+spec:
+  action: pod-failure
+  mode: one                  # target one pod at a time
+  selector:
+    namespaces:
+      - cnd-demo
+    labelSelectors:
+      app: service-b
+  duration: "60s"
+

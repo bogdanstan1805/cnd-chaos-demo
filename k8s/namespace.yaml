@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cnd-demo
+  labels:
+    app.kubernetes.io/managed-by: demo
+    app.kubernetes.io/part-of: cnd-2026
+
